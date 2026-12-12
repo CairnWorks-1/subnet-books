@@ -224,6 +224,21 @@ function readHistory(data: Fields, location: Location, reference: Reference): Tr
   }
   if (sentAddress) row.sentAddressRef = reference(sentAddress)
   if (receivedAddress) row.receivedAddressRef = reference(receivedAddress)
+  // An invalid amount or symbol can normalize to an empty string. A wallet
+  // selection must still know when a side without an owner contained data.
+  if (data.issue) {
+    const discarded = (key: string, value: string) => !value && !!data.get(key)
+    if (
+      (!row.sentWallet &&
+        (discarded('sent_quantity', sent) ||
+          discarded('sent_currency', row.sentToken) ||
+          discarded('fee_amount', fee) ||
+          discarded('fee_currency', row.feeToken))) ||
+      (!row.receivedWallet &&
+        (discarded('received_quantity', received) || discarded('received_currency', row.receivedToken)))
+    )
+      row.invalidUnassignedField = true
+  }
   return row
 }
 
@@ -254,6 +269,7 @@ function readRow(layout: Layout, record: RecordLine, fileId: string, reference: 
   }
   const row = tao ? readTao(data, location, reference) : readHistory(data, location, reference)
   row.excluded = !!data.issue
+  if (data.issue === 'row-width') row.misaligned = true
   return { row, issue: data.issue, column: data.column }
 }
 

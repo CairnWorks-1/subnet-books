@@ -8,8 +8,7 @@ import {
   CheckCircle,
   FileText,
 } from '@phosphor-icons/react'
-import { External, Modal, Notice, plural } from './common'
-import { Progress } from './Import'
+import { External, Modal, Notice, plural, Progress } from './common'
 import type { Report, Decisions } from '../engine/model'
 import { supportURL } from '../config'
 import { saveNotes } from '../export/client'
@@ -88,6 +87,13 @@ export function ExportPanel({
             Includes source line references, findings, decisions, totals and candidate links. Every
             sheet is generated locally.
           </p>
+          {report.scope && (
+            <p className="meta mt-3">
+              This review includes the chosen CoinTracker label only. Both workbook versions use aliases
+              for filenames. Original file hashes in the full copy cover all input bytes, including
+              omitted rows.
+            </p>
+          )}
           {excluded > 0 && (
             <p className="sensitive mt-3">
               {plural(excluded, 'row')} excluded from totals and links. These rows remain in the
@@ -140,7 +146,7 @@ export function ExportPanel({
           <p className="meta inline-flex gap-2 mt-4 items-center">
             <ShieldCheck size={22} className="shrink-0" />
             Notes files hold your decisions, notes and a file fingerprint. Reload the same CSVs in order
-            to restore them.
+            with the same wallet selection and matching options to restore them.
           </p>
         </>
       )}

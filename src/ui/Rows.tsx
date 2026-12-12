@@ -487,28 +487,50 @@ export function Sources({ report, select }: { report: Report; select: (f: string
     for (const r of report.rows) if (r.excluded) c.set(r.fileId, (c.get(r.fileId) ?? 0) + 1)
     return c
   }, [report])
+  const scoped = new Map(report.scope?.sources.map((s) => [s.fileId, s]))
   return (
     <div className="panel">
-      {report.sources.map((s) => (
-        <div key={s.id} className="source-tile">
-          <div className="flex gap-3 items-center">
-            <FileCsv className="shrink-0" size={24} />
-            <div className="min-w-0 grow">
-              <h3 className="wrap-any">{s.name}</h3>
-              <p className="meta mt-1">
-                {s.id} · {originName(s)} · {plural(s.count, 'row')} · {counts.get(s.id) ?? 0} excluded
-              </p>
+      {report.scope && (
+        <p className="table-note">
+          Filenames are hidden for this review. Match each ID to its original import position.
+          Fingerprints cover the entire file, including rows left out of the review.
+        </p>
+      )}
+      {report.sources.map((s) => {
+        const filter = scoped.get(s.id)
+        return (
+          <div key={s.id} className="source-tile">
+            <div className="flex gap-3 items-center">
+              <FileCsv className="shrink-0" size={24} />
+              <div className="min-w-0 grow">
+                <h3 className="wrap-any">{s.name}</h3>
+                <p className="meta mt-1">
+                  {s.id} · {originName(s)} · {plural(s.count, 'original row')}
+                  {filter
+                    ? ' · ' +
+                      filter.selected +
+                      ' selected · ' +
+                      filter.outside +
+                      ' outside · ' +
+                      filter.unassigned +
+                      ' unassigned · ' +
+                      filter.partial +
+                      ' partial'
+                    : ''}{' '}
+                  · {counts.get(s.id) ?? 0} excluded from matching
+                </p>
+              </div>
+              <button className="link shrink-0" onClick={() => select(s.id)}>
+                Rows <ArrowRight />
+              </button>
             </div>
-            <button className="link shrink-0" onClick={() => select(s.id)}>
-              Rows <ArrowRight />
-            </button>
+            <details className="mt-2 ml-9">
+              <summary>SHA-256 fingerprint</summary>
+              <code className="mono wrap-any">{s.sha256}</code>
+            </details>
           </div>
-          <details className="mt-2 ml-9">
-            <summary>SHA-256 fingerprint</summary>
-            <code className="mono wrap-any">{s.sha256}</code>
-          </details>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

@@ -20,6 +20,7 @@ export interface Location {
   precision: 'day' | 'minute' | 'second' | 'ms'
   action: string
   excluded: boolean // invalid rows and suspected overlaps stay visible but out of auto-matching
+  misaligned?: true // row width differs from its header, so wallet columns cannot be trusted
 }
 export interface TaoRow extends Location {
   origin: 'taostats'
@@ -52,6 +53,7 @@ export interface TrackerRow extends Location {
   txHash?: string
   sentAddressRef?: number
   receivedAddressRef?: number
+  invalidUnassignedField?: true // an unlabeled amount or currency failed validation and became blank
   sentWallet: string
   receivedWallet: string
 }
@@ -84,9 +86,24 @@ export interface Total {
   burns: string
   unpriced: number
 }
+export interface WalletScope {
+  version: 1
+  label: string
+  coldkey: string
+  network: string
+  /** Original record count = selected + outside + unassigned. Partial rows are selected. */
+  sources: Array<{
+    fileId: string
+    selected: number
+    outside: number
+    unassigned: number
+    partial: number
+  }>
+}
 export interface Report {
   /** True only when the reviewer explicitly opted into ALPHAn → SNn. */
   mapNumberedAlpha?: boolean
+  scope?: WalletScope
   sources: Source[]
   rows: Row[]
   findings: Finding[]

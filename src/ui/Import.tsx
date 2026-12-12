@@ -1,11 +1,16 @@
 import { FileCsv, FileArrowUp, Plus, X, ArrowRight, LockKey } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
-import { Modal, Notice, plural } from './common'
+import { Modal, Notice, plural, Progress } from './common'
 import { maxBytes, maxFiles } from '../engine/run'
+import type { WalletChoices } from '../engine/scope'
+import { SelectWallet } from './Wallet'
 
 export function ImportPanel({
   initial,
   initialMapping,
+  wallets,
+  backToFiles,
+  initialFilter,
   modified,
   busy,
   error,
@@ -20,12 +25,16 @@ export function ImportPanel({
   busy: boolean
   error: string
   dismiss: () => void
-  submit: (files: File[], map: boolean) => void
+  submit: (files: File[], map: boolean, filter: boolean, label?: string) => void
+  wallets: WalletChoices | null
+  backToFiles: () => void
+  initialFilter: boolean
   cancel: () => void
   clearError: () => void
 }) {
   const [files, setFiles] = useState<File[]>(initial)
   const [map, setMap] = useState(initialMapping)
+  const [filter, setFilter] = useState(initialFilter)
   const [over, setOver] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const add = (newFiles: FileList | null) => {
@@ -45,6 +54,19 @@ export function ImportPanel({
           : files.some((file) => !file.size)
             ? 'Remove empty files and check the original downloads.'
             : error
+  if (wallets)
+    return (
+      <SelectWallet
+        choices={wallets}
+        busy={busy}
+        error={error}
+        back={backToFiles}
+        dismiss={dismiss}
+        cancel={cancel}
+        confirm={(label) => submit(files, map, true, label)}
+        modified={modified}
+      />
+    )
   return (
     <Modal title="Choose your reports" sub="New review" onClose={dismiss} locked={busy} wide>
       {busy ? (
@@ -126,7 +148,19 @@ export function ImportPanel({
             </>
           )}
           <details className="options mt-4">
-            <summary>Matching options {map ? '· numbered ALPHA on' : ''}</summary>
+            <summary>
+              Matching options {filter ? '· wallet filter on' : ''} {map ? '· numbered ALPHA on' : ''}
+            </summary>
+            <label className="flex gap-2.5 mt-3">
+              <input type="checkbox" checked={filter} onChange={(e) => setFilter(e.target.checked)} />
+              <span>
+                Choose one CoinTracker wallet
+                <small className="block meta mt-1">
+                  Omit rows with different or missing wallet labels. If several labels are present for
+                  one Taostats coldkey, we’ll ask automatically.
+                </small>
+              </span>
+            </label>
             <label className="flex gap-2.5 mt-3">
               <input type="checkbox" checked={map} onChange={(e) => setMap(e.target.checked)} />
               <span>
@@ -156,7 +190,7 @@ export function ImportPanel({
             </span>
             <button
               className="btn primary"
-              onClick={() => submit(files, map)}
+              onClick={() => submit(files, map, filter)}
               disabled={!files.length || !!(problem && problem !== error)}
             >
               Review files <ArrowRight />
@@ -168,22 +202,6 @@ export function ImportPanel({
   )
 }
 
-export function Progress({ cancel, workbook = false }: { cancel: () => void; workbook?: boolean }) {
-  return (
-    <div role="status" className="py-6">
-      <div className="progress mb-5" aria-hidden>
-        <span />
-      </div>
-      <h3>{workbook ? 'Building your workbook…' : 'Checking rows locally…'}</h3>
-      <p className="description my-3">
-        Large reports may take a few moments. Your data stays in this tab.
-      </p>
-      <button className="btn" onClick={cancel}>
-        Cancel
-      </button>
-    </div>
-  )
-}
 function size(bytes: number) {
   return bytes >= 1024 * 1024
     ? (bytes / (1024 * 1024)).toFixed(1) + ' MiB'

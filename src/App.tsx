@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Footer, Header, Modal, Notice } from './ui/common'
+import { Footer, Header, Modal, Notice, Progress } from './ui/common'
 import { Guide, Home } from './ui/Home'
-import { ImportPanel, Progress } from './ui/Import'
+import { ImportPanel } from './ui/Import'
 import { ExportPanel } from './ui/Export'
 import { Review } from './ui/Review'
+import { RevisionPanel } from './ui/Revision'
 import { runJob } from './jobs'
 import { mimeXlsx, save } from './export/client'
 import type { Report, Decisions } from './engine/model'
+import type { WalletChoices } from './engine/scope'
 
 type Screen = {
   report: Report
@@ -15,12 +17,13 @@ type Screen = {
   start: number
   version: number
 }
-type Panel = 'import' | 'how' | 'privacy' | 'export' | 'confirm' | 'loading' | null
+type Panel = 'import' | 'compare' | 'how' | 'privacy' | 'export' | 'confirm' | 'loading' | null
 
 export default function App() {
   const [screen, setScreen] = useState<Screen | null>(null)
   const [panel, show] = useState<Panel>(null)
   const [files, setFiles] = useState<File[]>([])
+  const [wallets, setWallets] = useState<WalletChoices | null>(null)
   const [error, setError] = useState('')
   const [decisions, setDecisions] = useState<Decisions>({})
   const busy = useRef<AbortController | null>(null)
@@ -30,6 +33,7 @@ export default function App() {
     setError('')
     show(null)
     setFiles([])
+    setWallets(null)
   }
   const stop = () => {
     busy.current?.abort()
@@ -51,7 +55,13 @@ export default function App() {
       history.replaceState({}, '', location.pathname)
     window.scrollTo(0, 0)
   }
-  async function run(original: File[] | 'demo', mapping = false, start = 0) {
+  async function run(
+    original: File[] | 'demo',
+    mapping = false,
+    start = 0,
+    askForWallet = false,
+    trackerWallet?: string,
+  ) {
     if (busy.current) return
     const controller = new AbortController()
     busy.current = controller
@@ -59,11 +69,21 @@ export default function App() {
     setError('')
     if (original === 'demo') show('loading')
     try {
-      const report = await runJob(
-        { kind: 'analyze', files: original, options: { mapNumberedAlpha: mapping } },
+      const result = await runJob(
+        {
+          kind: 'analyze',
+          files: original,
+          options: { mapNumberedAlpha: mapping, trackerWallet },
+          askForWallet,
+        },
         controller.signal,
       )
       if (controller.signal.aborted) return
+      if (result.kind === 'wallets') {
+        setWallets(result.choices)
+        return
+      }
+      const { report } = result
       setScreen((prev) => ({ report, original, mapping, start, version: (prev?.version ?? 0) + 1 }))
       setDecisions({})
       close()
@@ -154,6 +174,12 @@ export default function App() {
           mapping={screen.mapping}
           startIndex={screen.start}
           changeFiles={() => choose()}
+          changeWallet={() => {
+            if (screen.original === 'demo') return
+            choose()
+            void run(screen.original, screen.mapping, 0, true)
+          }}
+          compareUpdate={() => show('compare')}
           openExport={() => show('export')}
           decisions={decisions}
           updateDecisions={setDecisions}
@@ -175,7 +201,13 @@ export default function App() {
           error={error}
           modified={modified}
           dismiss={close}
-          submit={run}
+          wallets={wallets}
+          initialFilter={!!screen?.report.scope}
+          backToFiles={() => {
+            setWallets(null)
+            setError('')
+          }}
+          submit={(items, map, filter, label) => run(items, map, 0, filter, label)}
           cancel={stop}
           clearError={() => setError('')}
         />
@@ -184,6 +216,20 @@ export default function App() {
         <Modal title="Opening example" onClose={stop}>
           <Progress cancel={stop} />
         </Modal>
+      )}
+      {panel === 'compare' && screen && (
+        <RevisionPanel
+          original={screen.original}
+          before={screen.report}
+          decisions={decisions}
+          close={close}
+          open={(original, report) => {
+            setScreen({ ...screen, original, report, start: 0, version: screen.version + 1 })
+            setDecisions({})
+            close()
+            window.scrollTo(0, 0)
+          }}
+        />
       )}
       {panel === 'export' && screen && (
         <ExportPanel

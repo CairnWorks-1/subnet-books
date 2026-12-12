@@ -27,6 +27,18 @@ The six example CSVs contain 58 records. Expect four findings, four pairs of swa
 4. Inspect the evidence for each finding. Record a decision, then save the notes locally if you want to continue later. Load the same files in the same order with the same matching options to restore them.
 5. Export a redacted workbook first. The full workbook includes sensitive details. Keep the original downloads so the file IDs and line numbers can be checked.
 
+## Did a replacement export fix it?
+
+Choose **Compare update** and supply the complete replacement set of CoinTracker CSVs. Subnet Books reuses the Taostats files, checks their SHA-256 fingerprints and holds the matching options constant. A link can be new, lost or still present. A different history row can support a link that stayed present.
+
+In the [fictional demo](https://subnet-books.cairnworks.here.now/?demo=1), choose **Compare update** then **Compare example**. You should see 1 new candidate for the 0.72 TAO debit, 0 lost and 28 still linked. Verify the separate fee in the original evidence. Three unrelated findings remain open.
+
+For your own files, save any notes before opening the updated review. Opening it clears decisions from the previous run. Compare the two workbooks against the originals. A lower finding count alone cannot prove that an export is complete.
+
+### When several wallets share a history
+
+Confirm which CoinTracker label belongs to your Taostats coldkey. The checker can limit the review to that label and show how many rows it left out. It sets aside transfers between labels for manual review. If two accounts share a label, export the accounts separately. [Try the two-wallet case](examples/monthly-review/README.md) with three invented CSVs.
+
 ## How the comparison works
 
 - Quantities are compared as exact decimals. Debits, credits and fees are separate. Amounts in Excel are text to preserve precision.
@@ -46,6 +58,8 @@ For a disconnected review, [download the ZIP and its checksums](https://github.c
 
 Redaction replaces identifiers and withholds your notes. Amounts, times, common assets and decisions remain visible and may identify activity. Inspect the workbook before sharing. Notes files are plain text. Resetting the checker does not remove files you saved.
 
+To serve the same local checker over your own network, see the [static hosting guide](docs/self-hosting.md). A web server can serve the application without receiving CSV uploads.
+
 ## Offline command line
 
 With Node.js 22.12 or newer, use the standalone file from the [latest release](https://github.com/CairnWorks-1/subnet-books/releases/latest).
@@ -53,6 +67,7 @@ With Node.js 22.12 or newer, use the standalone file from the [latest release](h
 ```sh
 node subnet-books.mjs --sample --json
 node subnet-books.mjs --workbook review.xlsx -- tao.csv sn19.csv history.csv
+node subnet-books.mjs --compare-history replacement.csv -- tao.csv sn19.csv history.csv
 ```
 
 A new workbook is redacted by default. The CLI refuses existing destinations. See the [CLI guide](cli/README.md) for exit codes, JSON output and local file controls.
@@ -65,15 +80,18 @@ A new workbook is redacted by default. The CLI refuses existing destinations. Se
 npm ci
 npm test
 npm run build
+node scripts/check-release.mjs
 npm run dev
 ```
 
-The build type-checks the app and CLI, packages the browser edition into `dist/index.html`, and tests the bundled CLI against the example. The offline ZIP, CLI, example workbook and SHA-256 checksums are in `out/release/`. The production checker has a stricter network policy than the development server.
+The build type-checks the app and CLI, packages the browser edition into `dist/index.html`, and tests the bundled CLI against the example. The offline ZIP, CLI, static site, example adapter, example workbook and SHA-256 checksums are in `out/release/`. The release check verifies the archive contents, checksums, embedded scripts and example results. Run it on your own build. The production checker has a stricter network policy than the development server.
 
 If a header fails, [open an issue](https://github.com/CairnWorks-1/subnet-books/issues/new) with column names and an invented example. Never post real account records or private files. [Source notes for the registration guide](docs/guide-sources.md) explain the worked example.
 
 ## Cairn Works
 
 Subnet Books is free under the [MIT license](LICENSE). Cairn Works developed and tested the software with OpenAI Codex. The project is independent of Taostats, CoinTracker and the Bittensor network.
+
+[Run the sample adapter](examples/adapter-proof/README.md) on three fictional rows. It preserves two movements in the same minute, reports their net change and rejects an ambiguous line.
 
 [Request a custom CSV adapter](https://subnet-books.cairnworks.here.now/studio.html) for an agreed format, tests and instructions. A small first milestone starts at US$125. [Voluntary support](https://subnet-books.cairnworks.here.now/support.html) is separate and unlocks no features.

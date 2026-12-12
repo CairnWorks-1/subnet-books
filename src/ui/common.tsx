@@ -297,3 +297,20 @@ export function Notice({ children, onDismiss }: { children: ReactNode; onDismiss
 export function plural(value: number, unit: string, many = unit + 's') {
   return value.toLocaleString('en-US') + ' ' + (value === 1 ? unit : many)
 }
+
+export function Progress({ cancel, workbook = false }: { cancel: () => void; workbook?: boolean }) {
+  return (
+    <div role="status" className="py-6">
+      <div className="progress mb-5" aria-hidden>
+        <span />
+      </div>
+      <h3>{workbook ? 'Building your workbook…' : 'Checking rows locally…'}</h3>
+      <p className="description my-3">
+        Large reports may take a few moments. Your data stays in this tab.
+      </p>
+      <button className="btn" onClick={cancel}>
+        Cancel
+      </button>
+    </div>
+  )
+}

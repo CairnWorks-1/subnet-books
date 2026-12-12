@@ -13,5 +13,5 @@ export const guides = {
     'https://feedback.cointracker.com/product-feedback/p/improved-support-for-pricing-with-alpha-tokens-on-bittensor-tao-blockchain',
 }
 export const isOffline = () => location.protocol === 'file:'
-export const supportURL = () => (isOffline() ? site : '') + '/support.html'
-export const businessURL = () => (isOffline() ? site : '') + '/studio.html'
+export const supportURL = () => site + '/support.html'
+export const businessURL = () => site + '/studio.html'

@@ -673,3 +673,33 @@ test('an inbound history type with only a sent quantity does not clear an equal 
     assert.ok(result.findings.some((f) => f.severity !== 'info'))
   }
 })
+
+test('a trade can never prove registration, even if both amounts and the clock agree', () => {
+  const registration = { ...debit, transaction_type: 'burned_register' }
+  for (const side of [{ ...send, type: 'TRADE' }, trade]) {
+    const report = check([registration, fee], [{ ...side, ...charge }])
+    assert.deepEqual(links(report), ['fee f1:3 f2:2'])
+    assert.ok(report.findings.some((f) => f.code === 'registration'))
+    assert.deepEqual(flags(report, 'tracker-direction'), ['f1:2', 'f2:2'])
+    if (!('received_quantity' in side)) assert.ok(flags(report, 'trade-leg').includes('f2:2'))
+  }
+})
+
+test('check one-sided history trades even when the visible side matches the source', () => {
+  const outgoing = { ...send, type: 'TRADE' }
+  const incoming = {
+    type: 'TRADE',
+    received_quantity: '24',
+    received_currency: 'SN8',
+    received_wallet: 'A',
+  }
+  for (const side of [outgoing, incoming]) {
+    const complete = check([swapOut, swapIn], [side])
+    assert.ok(flags(complete, 'trade-leg').includes('f2:2'))
+  }
+  const partial = check([swapOut], [outgoing])
+  assert.deepEqual(flags(partial, 'swap-leg'), ['f1:2', 'f2:2'])
+  assert.match(partial.findings.find((f) => f.code === 'swap-leg')!.detail, /CoinTracker/)
+  assert.deepEqual(flags(partial, 'trade-leg'), [])
+  assert.deepEqual(flags(check([swapOut, swapIn], [trade]), 'trade-leg'), [])
+})

@@ -2,6 +2,8 @@
 
 The six demo files contain 58 fictional records for `DEMO-OPERATOR-01` from 9 to 14 November 2026 UTC. Open them together to see four findings. The checker pairs four swaps and matches 28 amounts with CoinTracker, including ten daily income entries worth $2.20 in total.
 
+To try the first change without editing any files, open **Try example** and choose **Compare update** then **Compare example**. One new outgoing candidate appears, the other 28 stay linked and three findings remain open. You can return to the unchanged example.
+
 Work on copies of the **demo files only**. Count the header as line 1. Each code block below is one complete CSV row. Save the copies as plain text and keep the trailing commas.
 
 ## 1. Restore the registration debit
@@ -11,6 +13,8 @@ In `demo-taostats-TAO.csv`, lines 4 and 5 show a 0.72 TAO registration and a 0.0
 ```csv
 11/09/2026 12:43:12,SEND,DEMO-002,,,,,,,0.72,TAO,,DEMO-OPERATOR-01,,,0.0001,TAO,,,,
 ```
+
+After reloading, confirm two things in the new workbook. The TAO registration total should still include 0.72. In Ties, look for both the 0.72 outgoing amount and the separate 0.0001 fee. A finding can also disappear if a source row drops out. Line and finding IDs can change, so check the UTC time, action, asset and amount against the originals.
 
 ## 2. Restore the receiving side of the SN41 swap
 

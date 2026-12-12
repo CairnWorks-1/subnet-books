@@ -98,3 +98,11 @@ DEMO-OPERATOR-01,9506009,2026-11-13T23:59:48.000Z,finney,SN64,,,,,,31.703651,,31
 `,
   },
 ]
+
+// Change only the fictional history. All five Taostats files stay byte-identical.
+export function correctedExample(): Input[] {
+  const original = sample[sample.length - 1]
+  const lines = original.text.split('\n')
+  lines[2] = '11/09/2026 12:43:12,SEND,DEMO-002,,,,,,,0.72,TAO,,DEMO-OPERATOR-01,,,0.0001,TAO,,,,'
+  return [...sample.slice(0, -1), { name: 'demo-revised-history.csv', text: lines.join('\n') }]
+}

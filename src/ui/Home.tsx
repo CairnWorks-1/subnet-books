@@ -112,7 +112,7 @@ export function Home({ choose, demo, onDrop, onGuide }: HomeProps) {
             <span />
           </div>
           {[
-            { t: 'Registration debit not found', s: 'Taostats', amt: '0.72 TAO', I: WarningCircle },
+            { t: 'Registration debit unmatched', s: 'Taostats', amt: '0.72 TAO', I: WarningCircle },
             {
               t: 'Other side of swap not found',
               s: 'Taostats',
@@ -207,6 +207,12 @@ export function Guide({ close, privacy = false }: { close: () => void; privacy?:
             <External className="link" href={guides.tracker}>
               CoinTracker instructions <ArrowUpRight />
             </External>
+            <p>
+              If the history contains several wallet labels for one Taostats coldkey, choose the
+              corresponding label when prompted. For a single label, turn on the wallet filter in
+              Matching options to omit unassigned history. Transfers with two different labels stay open
+              for manual review.
+            </p>
             <h3>3. Review each finding</h3>
             <p>
               Inspect the original lines, keep notes and export an Excel workbook. With Taostats alone
@@ -227,7 +233,9 @@ export function Guide({ close, privacy = false }: { close: () => void; privacy?:
         <p>
           Wallet labels may differ between services. You must select the same wallet and date range
           yourself. A matching amount does not establish the identity of an on-chain transaction.
-          Ambiguous rows stay open for review.
+          Ambiguous rows stay open for review. After a correction, locate the original row by UTC time,
+          asset, direction and quantity. Compare its links and totals again. A missing row can also make
+          a finding disappear.
         </p>
         <p>
           For two sides of a Taostats swap we also require reciprocal assets, the same wallet, network,

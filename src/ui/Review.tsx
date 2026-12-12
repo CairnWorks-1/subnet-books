@@ -5,6 +5,7 @@ import {
   CheckCircle,
   ClipboardText,
   DownloadSimple,
+  ArrowsLeftRight,
   FileArrowUp,
   Files,
   FolderOpen,
@@ -30,12 +31,15 @@ import {
   type Index,
 } from './Rows'
 import { downloadExamples, parseNotes, saveNotes } from '../export/client'
+import { ScopeNotice } from './Wallet'
 
 interface ReviewProps {
   report: Report
   demo: boolean
   startIndex: number
   changeFiles: () => void
+  changeWallet: () => void
+  compareUpdate: () => void
   openExport: () => void
   decisions: Decisions
   updateDecisions: (d: Decisions) => void
@@ -110,7 +114,8 @@ function Findings({
         <h2>No findings in these files</h2>
         <p>
           Check that the exports cover the same wallet, dates and subnets. A clean review cannot prove
-          the history is complete or establish token prices.
+          the history is complete or establish token prices. After a correction, make sure the original
+          movement still appears in Totals and check its links in the workbook.
         </p>
       </div>
     )
@@ -278,6 +283,8 @@ export function Review({
   demo,
   startIndex,
   changeFiles,
+  changeWallet,
+  compareUpdate,
   openExport,
   decisions,
   updateDecisions,
@@ -336,11 +343,20 @@ export function Review({
           </div>
           <h1>{demo ? 'Example review' : 'Your review'}</h1>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="review-actions flex flex-wrap gap-2.5">
           <button onClick={changeFiles} className="btn">
             <FileArrowUp />
             {demo ? 'Use your files' : 'Edit files'}
           </button>
+          {tracker &&
+            !report.findings.some((f) =>
+              ['empty-source', 'scope', 'tracker-wallet', 'empty-tracker'].includes(f.code),
+            ) && (
+              <button className="btn compare-action" onClick={compareUpdate}>
+                <ArrowsLeftRight />
+                Compare update
+              </button>
+            )}
           <button className="btn primary" onClick={openExport}>
             <DownloadSimple />
             Export workbook
@@ -369,6 +385,7 @@ export function Review({
           <small>kept as evidence</small>
         </div>
       </div>
+      {report.scope && <ScopeNotice scope={report.scope} onChange={changeWallet} />}
       {!tracker && (
         <div className="quiet-notice">
           <Info />

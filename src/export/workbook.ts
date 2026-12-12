@@ -44,13 +44,16 @@ function linkedAmount(row: Row | undefined, type: Tie['type'], second: boolean) 
 
 /** A static snapshot of the supplied report. No formulas, price lookups or remote links. */
 export function workbook(report: Report, options: ExportOptions): Uint8Array {
-  const { sources, rows, findings, ties, totals } = report
+  const { sources, rows, findings, ties, totals, scope } = report
   const { sample, redacted, decisions } = options
   const show = disclosure(redacted)
+  // Even a full wallet review must not expose another account's name via the filename.
+  const showFilename = scope ? disclosure(true).filename : show.filename
   const choice = (f: Finding) => decisions[f.id]?.status ?? 'open'
 
   const byId = new Map<string, Row>()
   const byFile = new Map<string, { first: string; last: string; excluded: number }>()
+  const scopeByFile = new Map(scope?.sources.map((s) => [s.fileId, s]))
   let tao = 0
   let tracker = 0
   let skipped = 0
@@ -77,15 +80,18 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
     'ambiguous',
     'fee-field',
     'tracker-direction',
+    'tracker-unassigned',
     'split-transaction',
+    'trade-leg',
   ]
   const incomplete =
     !tao || !tracker || skipped > 0 || paused || findings.some((f) => gaps.includes(f.code))
-  const scope = [
+  const banner = [
     sample ? 'Synthetic sample' : 'Imported records',
     redacted ? 'Redacted' : 'Full details',
+    ...(scope ? ['One wallet'] : []),
     incomplete ? 'Incomplete comparison' : 'Limited to supplied files',
-  ].join('     /     ')
+  ].join(scope ? '   /   ' : '     /     ')
 
   const severityCounts: Record<Severity, number> = { check: 0, review: 0, info: 0 }
   const decisionsCount: Record<Decision, number> = { open: 0, 'follow-up': 0, explained: 0 }
@@ -95,6 +101,70 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
   }
   const swaps = ties.filter((t) => t.type === 'swap').length
   const unpriced = totals.reduce((sum, total) => sum + total.unpriced, 0)
+  const coverage: Cell[][] = [
+    [
+      'Coverage',
+      'Source files',
+      sources.length,
+      redacted || scope
+        ? 'Match file IDs by import order. The CSV header counts as line 1.'
+        : 'See Sources for filenames. The CSV header counts as line 1.',
+    ],
+  ]
+  if (scope) {
+    const count = (field: 'outside' | 'unassigned' | 'partial') =>
+      scope.sources.reduce((sum, source) => sum + source[field], 0)
+    coverage.unshift(
+      [
+        'Scope',
+        'Wallet filter v' + scope.version,
+        '',
+        'The reviewer linked one CoinTracker wallet label to this Taostats coldkey and network.',
+      ],
+      ['Scope', 'Taostats coldkey', '', show.wallet(scope.coldkey)],
+      ['Scope', 'Network', '', show.network(scope.network)],
+      ['Scope', 'CoinTracker wallet', '', show.wallet(scope.label)],
+    )
+    coverage.push(
+      [
+        'Coverage',
+        'Original source rows',
+        sources.reduce((sum, source) => sum + source.count, 0),
+        'All files before filtering. See Sources for the counts by file.',
+      ],
+      [
+        'Coverage',
+        'Outside wallet',
+        count('outside'),
+        'CoinTracker rows for other wallets are omitted.',
+      ],
+      [
+        'Coverage',
+        'Unassigned rows',
+        count('unassigned'),
+        'CoinTracker rows without a reliable wallet label are omitted.',
+      ],
+      [
+        'Coverage',
+        'Rows in scope',
+        rows.length,
+        'All Taostats rows and selected CoinTracker rows retain their original CSV line numbers.',
+      ],
+      [
+        'Coverage',
+        'Partial rows',
+        count('partial'),
+        'These selected rows are excluded from matching. Check the original lines for withheld details.',
+      ],
+    )
+  } else {
+    coverage.push([
+      'Coverage',
+      'Total source rows',
+      rows.length,
+      'Row IDs combine the file ID and original CSV line.',
+    ])
+  }
   const summary: Sheet = {
     name: 'Summary',
     tab: '184E50',
@@ -107,20 +177,7 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
       ['How to read the report', 80],
     ],
     rows: [
-      [
-        'Coverage',
-        'Source files',
-        sources.length,
-        redacted
-          ? 'Match file IDs by import order. The CSV header counts as line 1.'
-          : 'See Sources for filenames. The CSV header counts as line 1.',
-      ],
-      [
-        'Coverage',
-        'Total source rows',
-        rows.length,
-        'Row IDs combine the file ID and original CSV line.',
-      ],
+      ...coverage,
       [
         'Coverage',
         'Eligible Taostats rows',
@@ -141,7 +198,7 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
       ],
       [
         'Coverage',
-        'Excluded rows',
+        scope ? 'Excluded rows in scope' : 'Excluded rows',
         skipped,
         'Source sheets retain these rows. Matching and totals omit them.',
       ],
@@ -208,7 +265,9 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
         '',
         redacted
           ? 'Aliases apply within this file. Notes and hashes are withheld. Times, amounts, assets and line numbers can still identify activity.'
-          : 'This copy may contain wallet identifiers, filenames, transaction references, file hashes and review notes.',
+          : scope
+            ? 'Keep this copy private. It may contain wallet details, transaction references, file hashes and review notes. Filenames use aliases.'
+            : 'This copy may contain wallet identifiers, filenames, transaction references, file hashes and review notes.',
       ],
     ],
   }
@@ -280,6 +339,19 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
     }
   }
   const common: Column[] = [rowId, fileId, csvLine, excluded, utc, precision, action]
+  const sourceCounts: Column[] = scope
+    ? [
+        ['Original rows', 17, 'count'],
+        ['Selected', 14, 'count'],
+        ['Outside', 14, 'count'],
+        ['Unassigned', 16, 'count'],
+        ['Partial', 13, 'count'],
+        ['Excluded in scope', 19, 'count'],
+      ]
+    : [
+        ['Rows', 12, 'count'],
+        ['Excluded', 15, 'count'],
+      ]
 
   return xlsx(
     [
@@ -390,7 +462,9 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
       {
         name: 'CoinTracker',
         tab: '29726F',
-        note: 'Normalized source rows, including exclusions. Each amount uses its adjacent asset. A blank fee or amount is unavailable.',
+        note: scope
+          ? 'Selected wallet only. Partial rows show the selected side and are excluded from matching. Check the original line for withheld amounts, fees and references.'
+          : 'Normalized source rows, including exclusions. Each amount uses its adjacent asset. A blank fee or amount is unavailable.',
         columns: [
           ...common,
           amount('Sent'),
@@ -409,7 +483,7 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
       {
         name: 'Ties',
         tab: '516D87',
-        note: 'Swaps pair Taostats debits with credits. Other links compare Taostats with CoinTracker. The asset columns show each source label before any numbered ALPHA mapping.',
+        note: 'Swaps pair Taostats rows. Compatible amounts and times identify candidates. They cannot prove two rows describe the same transaction. Verify wallet scope, time precision and filters independently. A fresh export can change links and finding IDs. Assets retain their original labels.',
         columns: [
           ['Link type', 18, 'label'],
           ['Taostats row', 20, 'ref'],
@@ -448,26 +522,39 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
       {
         name: 'Sources',
         tab: '516D87',
-        note: redacted
-          ? 'Filenames use aliases and file hashes are withheld. The time range covers valid timestamps, including excluded rows.'
-          : 'Match the file ID to each row. Time ranges include excluded rows with valid timestamps. A blank SHA-256 means no digest was available.',
+        note: scope
+          ? 'Original rows = selected + outside + unassigned. All Taostats rows are selected. Time ranges use valid timestamps from selected rows, including exclusions. Partial rows count as both selected and excluded. ' +
+            (redacted
+              ? 'Filenames use aliases and file hashes are withheld.'
+              : 'SHA-256 covers the original file bytes, including omitted lines. A blank means no digest was available.')
+          : redacted
+            ? 'Filenames use aliases and file hashes are withheld. The time range covers valid timestamps, including excluded rows.'
+            : 'Match the file ID to each row. Time ranges include excluded rows with valid timestamps. A blank SHA-256 means no digest was available.',
         columns: [
           fileId,
           ['Source', 18],
-          ['Filename', 43],
-          ['Rows', 12, 'count'],
-          ['Excluded', 15, 'count'],
+          scope ? ['Filename alias', 19] : ['Filename', 43],
+          ...sourceCounts,
           ['First time (UTC)', 30, 'ref'],
           ['Last time (UTC)', 30, 'ref'],
           ['SHA-256', 76, 'ref'],
         ],
         rows: table(sources, (source) => {
           const file = byFile.get(source.id)
+          const counts = scopeByFile.get(source.id)
           return [
             show.file(source.id),
             show.origin(source.origin),
-            show.filename(source),
+            showFilename(source),
             source.count,
+            ...(scope
+              ? [
+                  counts?.selected ?? source.count,
+                  counts?.outside ?? 0,
+                  counts?.unassigned ?? 0,
+                  counts?.partial ?? 0,
+                ]
+              : []),
             file?.excluded ?? 0,
             show.time(file?.first ?? ''),
             show.time(file?.last ?? ''),
@@ -476,6 +563,6 @@ export function workbook(report: Report, options: ExportOptions): Uint8Array {
         }),
       },
     ],
-    scope,
+    banner,
   )
 }

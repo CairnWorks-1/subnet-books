@@ -4,7 +4,12 @@ const page = document.getElementById('reply')
 const result = document.getElementById('result')
 const send = document.getElementById('send')
 let previous, key
-if (window.isSecureContext && crypto.randomUUID && location.protocol === 'https:') form.hidden = false
+if (
+  window.isSecureContext &&
+  crypto.randomUUID &&
+  location.origin === 'https://subnet-books.cairnworks.here.now'
+)
+  form.hidden = false
 for (const field of [request, page]) field.addEventListener('input', () => field.setCustomValidity(''))
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
@@ -79,3 +84,20 @@ form.addEventListener('submit', async (event) => {
       'We could not confirm delivery. Retry with the same details or use the studio email below.'
   }
 })
+
+const copy = document.getElementById('copy')
+const prompts = Array.from(document.querySelectorAll('#template li'), (row) => row.textContent.trim())
+const copied = document.getElementById('copied')
+const email = document.getElementById('email')
+email.href += '&body=' + encodeURIComponent(prompts.join('\n\n') + '\n')
+if (window.isSecureContext && navigator.clipboard?.writeText) {
+  copy.hidden = false
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(prompts.join('\n\n') + '\n')
+      copied.textContent = 'Copied. Paste into a new email and fill in the prompts.'
+    } catch {
+      copied.textContent = 'Select the prompts above and copy them manually.'
+    }
+  })
+}

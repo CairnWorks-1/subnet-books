@@ -276,12 +276,36 @@ button:disabled {
 [hidden] {
   display: none !important;
 }
+.jump-quote {
+  display: none;
+}
+#quote {
+  scroll-margin-top: 18px;
+}
+.outputs pre {
+  padding: 0.76rem;
+  margin: 0.3rem 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  font-size: 0.83rem;
+  line-height: 1.66;
+  overflow: auto;
+}
+.narrow {
+  min-width: 0;
+}
 @media (max-width: 1060px) {
   .foot {
     margin: 50px 36px;
   }
 }
 @media (max-width: 760px) {
+  .jump-quote {
+    display: inline-block;
+    margin-top: 14px;
+    font-weight: 580;
+  }
   .box {
     grid-template-columns: minmax(0, 1fr);
     padding: 0 21px;
@@ -314,4 +338,64 @@ button:disabled {
   h1 {
     font-size: 2.5rem;
   }
+}
+.trial {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0 13px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.84rem, 2.8vw, 0.95rem);
+}
+.trial caption {
+  text-align: left;
+  color: var(--sub);
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}
+.trial td,
+.trial th {
+  border-bottom: 1px solid var(--line);
+  padding: 0.52em 0.18em;
+}
+.trial :is(td, th):is(:nth-child(2), :nth-child(3)) {
+  text-align: right;
+}
+.trial :is(td, th):last-child {
+  padding-left: 1.1em;
+}
+.trial th {
+  font-weight: 590;
+}
+.trial td:last-child {
+  color: var(--green);
+}
+.trial tr:last-child td:last-child {
+  color: #8c520f;
+}
+.try {
+  background: transparent;
+  color: var(--green);
+  font-size: 0.9rem;
+}
+.explain {
+  margin-top: 8px;
+}
+.template {
+  margin-top: 14px;
+}
+.template summary {
+  font-size: 0.92rem;
+  cursor: pointer;
+  font-weight: 550;
+  color: var(--green);
+  padding: 6px 0;
+}
+.template li {
+  font-size: 0.88rem;
+  margin-top: 5px;
+  line-height: 1.77;
+}
+.template button {
+  margin-top: 9px;
 }

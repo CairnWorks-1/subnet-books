@@ -1,9 +1,29 @@
 import LocalWorker from './engine/worker?worker&inline'
-import type { Job } from './engine/worker'
-import type { Report } from './engine/model'
+import type { Job, UpdateResult } from './engine/worker'
+import { readBrowserFiles, type BrowserReview, type CsvBytes } from './engine/run'
+
+async function sendJob(worker: Worker, job: Job, signal: AbortSignal) {
+  if (job.kind !== 'workbook' && job.files !== 'demo') {
+    const files = await readBrowserFiles(job.files, signal)
+    if (signal.aborted) return
+    const message: Job<CsvBytes> = { ...job, files }
+    worker.postMessage(
+      message,
+      files.map((file) => file.buffer),
+    )
+  } else {
+    worker.postMessage(job)
+  }
+}
 
 export function runJob<T extends Job>(job: T, signal: AbortSignal) {
-  return new Promise<T['kind'] extends 'analyze' ? Report : Uint8Array>((resolve, reject) => {
+  return new Promise<
+    T['kind'] extends 'analyze'
+      ? BrowserReview
+      : T['kind'] extends 'compare'
+        ? UpdateResult
+        : Uint8Array
+  >((resolve, reject) => {
     const worker = new LocalWorker()
     function cleanup() {
       worker.terminate()
@@ -29,11 +49,10 @@ export function runJob<T extends Job>(job: T, signal: AbortSignal) {
         new Error('Local processing stopped. Try a smaller set of files in an up-to-date browser.'),
       )
     }
-    try {
-      worker.postMessage(job)
-    } catch (error) {
+    void sendJob(worker, job, signal).catch((error) => {
+      if (signal.aborted) return
       cleanup()
       reject(error)
-    }
+    })
   })
 }

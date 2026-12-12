@@ -1,36 +1,105 @@
 <section class="narrow">
   <div class="label">Cairn Works · Custom imports</div>
-  <h1>Make another CSV work with your review.</h1>
+  <h1>Convert a recurring CSV in one step.</h1>
   <p>
-    We adapt a single export format to the Subnet Books workflow. You get a local converter, documented
-    column mappings and repeatable checks against fictional records.
+    If you reformat the same export each month, we can turn those steps into a reusable offline
+    converter. You get the source, a column map, instructions and tests you can run.
   </p>
   <div class="split">
-    <h3>First milestone from US$125</h3>
+    <h2>One format from US$125</h2>
     <p>
-      For one straightforward schema, we agree on a small input and expected output, test the mapping
-      and deliver an offline tool with instructions. More complex formats need a separate quote.
+      The first milestone covers one input layout and one agreed output. Combining exports or matching
+      transactions across files may cost more. We agree on checks, price, timing and payment in writing
+      before work starts.
     </p>
-    <h3>How it works</h3>
-    <ul>
-      <li>Describe the source and the format you need.</li>
-      <li>Agree on the scope, acceptance checks, timing and a payment method before work starts.</li>
-      <li>Use invented examples for testing. Your actual records stay with you.</li>
-    </ul>
+    <a class="jump-quote" href="#quote">Request a quote ↓</a>
+  </div>
+  <div class="split">
+    <h2>Try the sample first</h2>
+    <p>
+      Two movements share a minute. One row has money flowing both ways. This sample keeps the first two
+      and flags the third.
+    </p>
+    <table class="trial">
+      <caption>
+        Fictional TAO activity · 5 April 2031
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">UTC</th>
+          <th scope="col">In</th>
+          <th scope="col">Out</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>09:00</td>
+          <td>0.3</td>
+          <td>0</td>
+          <td>Receive</td>
+        </tr>
+        <tr>
+          <td>09:00</td>
+          <td>—</td>
+          <td>0.301</td>
+          <td>Send</td>
+        </tr>
+        <tr>
+          <td>09:01</td>
+          <td>2</td>
+          <td>1</td>
+          <td>Review</td>
+        </tr>
+      </tbody>
+    </table>
     <p class="meta">
-      This is software development only. We cannot advise on taxes or reconstruct transactions missing
-      from the original sources.
+      Accepted net change <strong>−0.001 TAO</strong>. Line 4 goes to a separate error report.
+    </p>
+    <details class="template outputs">
+      <summary>View the two output files</summary>
+      <p class="meta">converted.csv</p>
+      <pre tabindex="0" aria-label="Converted movements">{{MOVEMENTS}}</pre>
+      <p class="meta">errors.csv</p>
+      <pre tabindex="0" aria-label="Rows for review">{{REJECTED}}</pre>
+    </details>
+    <a class="button try" href="./adapter-proof.zip" download>Download sample converter · ZIP</a>
+    <p class="meta">
+      Free with source, tests and expected results. Unzip, then run with Node.js 22 or newer.
+    </p>
+    <code>node convert.mjs example.csv</code>
+    <p class="meta explain">
+      The example exits with code 2 because it rejects one row. It needs no connection and writes no
+      files in preview mode.
     </p>
   </div>
 </section>
-<section class="panel" aria-label="Format inquiry">
-  <h2>Describe your format</h2>
+<section class="panel" id="quote" tabindex="-1" aria-label="Format inquiry">
+  <h2>Request a quote</h2>
   <p class="meta">
-    For a private reply,
-    <a href="mailto:{{EMAIL}}?subject=Subnet%20Books%20format%20inquiry">email Cairn Works</a>. Describe
-    the source, the output you want and a sample using invented values. Please leave out real records.
-    There’s no charge to inquire.
+    Describe your input and the result you need. Two invented rows help us check the rules. Keep real
+    data, names, addresses, passwords and keys out of the brief.
   </p>
+  <a class="button" id="email" href="mailto:{{EMAIL}}?subject=Custom%20CSV%20converter"
+    >Email Cairn Works privately</a
+  >
+  <p class="meta">
+    Free to inquire. Software only. We cannot advise on taxes or reconstruct missing transactions.
+  </p>
+  <details class="template">
+    <summary>Use a sample brief</summary>
+    <ul id="template">
+      <li>Input format and approximate row count</li>
+      <li>Column names and two invented rows</li>
+      <li>Time zone, units and decimal precision</li>
+      <li>Expected output rows and totals</li>
+      <li>Handling of fees, duplicates and blanks</li>
+      <li>One invalid row and its expected error</li>
+      <li>Operating system and preferred delivery date</li>
+    </ul>
+    <button type="button" class="try" id="copy" hidden>Copy prompts</button>
+    <span id="copied" class="meta" role="status"></span>
+  </details>
   <form id="brief" hidden>
     <h3 class="split">Prefer a public project discussion?</h3>
     <p class="meta">

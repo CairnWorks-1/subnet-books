@@ -99,6 +99,13 @@ write('dist/index.html', html)
 // Vite split output is internal staging. Only the self-contained edition ships.
 rmSync('dist/assets', { recursive: true, force: true })
 
+function previewCSV(file) {
+  return text('examples/adapter-proof/expected/' + file + '.csv')
+    .trimEnd()
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+}
+
 const qr = await QRCode.toString(receipt.recipient, {
   type: 'svg',
   errorCorrectionLevel: 'M',
@@ -117,6 +124,8 @@ for (const [file, title, description] of [
     .replace('<!--QR-->', () => qr)
     .replaceAll('{{ADDRESS}}', receipt.recipient)
     .replaceAll('{{EMAIL}}', contact)
+    .replace('{{MOVEMENTS}}', () => previewCSV('converted'))
+    .replace('{{REJECTED}}', () => previewCSV('errors'))
   const js = text('site/' + file + '.js')
   const output =
     '<!doctype html><html lang="en"><head><meta charset="UTF-8">' +
@@ -161,7 +170,9 @@ const { sample } = await import(
   'data:text/javascript;base64,' + Buffer.from(examples.outputFiles[0].contents).toString('base64')
 )
 const readme =
-  'Subnet Books\n\nUnzip this folder and open Subnet Books.html in a modern desktop browser.\nNo network or wallet connection is required. The example files are fictional.\nThe checker compares records only. Keep original CSVs for verification.\nReview workbook contents before sharing them. Notes files are plain text.\n\nCommand line with Node.js 22.12+ or newer\n  node subnet-books.mjs --sample\n  node subnet-books.mjs --help\n\nSource and updates\n' +
+  'Subnet Books ' +
+  JSON.parse(text('package.json')).version +
+  '\n\nUnzip this folder and open Subnet Books.html in a modern desktop browser.\nNo network or wallet connection is required. The example files are fictional.\nUse examples/ together for the six-file review. For a second exercise, open monthly-review/README.md.\nThe checker compares records only. Keep original CSVs for verification.\nReview workbook contents before sharing them. Notes files are plain text.\n\nCommand line with Node.js 22.12+ or newer\n  node subnet-books.mjs --sample\n  node subnet-books.mjs --help\n\nSource and updates\n' +
   source +
   '\n'
 const bundle = await build({
@@ -206,6 +217,8 @@ function sampleWorkbook() {
 }
 const xlsx = sampleWorkbook()
 write(release + '/subnet-books-example.xlsx', xlsx)
+const asFiles = (folder, files, prefix = '') =>
+  Object.fromEntries(files.map((file) => [prefix + file, new Uint8Array(read(folder + '/' + file))]))
 const include = {
   'Subnet Books example.xlsx': xlsx,
   'Subnet Books.html': strToU8(offline),
@@ -221,10 +234,34 @@ const include = {
   'LICENSE.txt': strToU8(license),
   'Third-party notices.txt': strToU8(licenses),
   ...Object.fromEntries(sample.map((f) => ['examples/' + f.name, strToU8(f.text)])),
+  ...asFiles(
+    'examples/monthly-review',
+    ['README.md', 'taostats.csv', 'history-before.csv', 'history-corrected.csv', 'verify.mjs'],
+    'monthly-review/',
+  ),
 }
-const archive = zipSync(include, { level: 8, mtime: new Date(2026, 11, 13, 0, 0, 0) })
+// Allowlist public examples. A checkout may also contain local input files.
+const zip = (files) => zipSync(files, { level: 8, mtime: new Date(2026, 11, 13, 0, 0, 0) })
+const archive = zip(include)
+const adapter = zip(
+  asFiles('examples/adapter-proof', [
+    'README.md',
+    'LICENSE',
+    'example.csv',
+    'convert.mjs',
+    'convert.test.mjs',
+    'expected/converted.csv',
+    'expected/errors.csv',
+  ]),
+)
+write('dist/adapter-proof.zip', adapter)
+write(release + '/adapter-proof.zip', adapter)
 write('dist/subnet-books.zip', archive)
 write(release + '/subnet-books.zip', archive)
+const staticSite = zip(
+  asFiles('dist', ['index.html', 'registration-check.html', 'subnet-books.zip', 'cover.png']),
+)
+write(release + '/subnet-books-static.zip', staticSite)
 write(
   release + '/SHA256SUMS',
   sha(archive) +
@@ -232,7 +269,11 @@ write(
     sha(cli) +
     '  subnet-books.mjs\n' +
     sha(xlsx) +
-    '  subnet-books-example.xlsx\n',
+    '  subnet-books-example.xlsx\n' +
+    sha(adapter) +
+    '  adapter-proof.zip\n' +
+    sha(staticSite) +
+    '  subnet-books-static.zip\n',
 )
 write(
   'dist/sitemap.xml',

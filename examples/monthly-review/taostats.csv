@@ -1,0 +1,3 @@
+timestamp,coldkey,network,token,transaction_type,block_number,extrinsic_id,debit_amount,token_price_in_usd
+2034-09-30T22:17:42Z,paper-kiln-coldkey,fixture-net,TAO,subnet_registration_cost,58420,58420-6,1.73625,120
+2034-09-30T22:17:42Z,paper-kiln-coldkey,fixture-net,TAO,fee,58420,58420-6,0.000084,120

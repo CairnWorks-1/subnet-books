@@ -20,7 +20,7 @@ test('the six sample files produce four findings with the original CSV lines', (
     report.findings.map((f) => [f.code, f.severity, ...f.refs]),
     [
       ['registration', 'check', 'f1:4', 'f1:5', 'f6:3'],
-      ['swap-leg', 'check', 'f1:17'],
+      ['swap-leg', 'check', 'f1:17', 'f6:20'],
       ['price', 'review', 'f3:3'],
       ['root', 'review', 'f6:4'],
     ],

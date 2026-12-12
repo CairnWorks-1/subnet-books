@@ -8,10 +8,14 @@ import {
   registration,
 } from './amounts'
 import type { Finding, Report, Row, TaoRow, Tie, Total, TrackerRow } from './model'
+import { blockKey, compareBatch, normalizedFields } from './overlap'
+import { excludeUnassigned, limitDisclosure, selectWallet } from './scope'
 
 export interface MatchOptions {
   /** User has checked that ALPHA1..ALPHAn mean SN1..SNn in this particular export. */
   mapNumberedAlpha?: boolean
+  /** Exact CoinTracker label the reviewer assigned to the single Taostats coldkey and network. */
+  trackerWallet?: string
 }
 type Parsed = Pick<Report, 'sources' | 'rows' | 'findings'>
 type Flag = (
@@ -40,11 +44,6 @@ function push<K, V>(index: Map<K, V[]>, k: K, v: V) {
   else index.set(k, [v])
 }
 
-function normalizedFields(row: Row) {
-  const { id: _, fileId: __, line: ___, excluded: ____, ...data } = row
-  return JSON.stringify(data)
-}
-
 /** Group only identical normalized data, never just matching timestamps or transaction IDs. */
 function reserveOverlaps(rows: Row[], flag: Flag) {
   const index = new Map<string, Row[]>()
@@ -69,8 +68,8 @@ function reserveOverlaps(rows: Row[], flag: Flag) {
 }
 
 /** Compare exports before reserving duplicates, so each file's batch is intact.
- * A changed quantity must still land in the same group. Keep distinct recipients,
- * directions, assets and event types separate, even inside a single extrinsic. */
+ * A changed quantity or missing Additional data must still land in the same group.
+ * Distinct recipients are checked within the batch, before any rows are excluded. */
 function checkRevisions(rows: Row[], flag: Flag) {
   const overlaps = new Map<string, TaoRow[]>()
   for (const r of rows) {
@@ -83,11 +82,9 @@ function checkRevisions(rows: Row[], flag: Flag) {
         r.network,
         r.token,
         r.action,
-        r.block,
+        blockKey(r.block),
         r.extrinsic,
         positive(r.credit) ? 'credit' : 'debit',
-        r.otherToken,
-        String(r.additionalRef ?? ''),
       )
       push(overlaps, identity, r)
     }
@@ -96,25 +93,19 @@ function checkRevisions(rows: Row[], flag: Flag) {
     if (batch.length < 2) continue
     const daily = batch[0].action === 'income'
     if (!daily && batch.every((row) => row.fileId === batch[0].fileId)) continue
-    const versions = batch.map(normalizedFields)
-    const filesByVersion = new Map<string, Set<string>>()
-    const countsByFile = new Map<string, number>()
-    for (const [i, version] of versions.entries()) {
-      const file = batch[i].fileId
-      const files = filesByVersion.get(version) ?? new Set<string>()
-      if (files.has(file)) continue
-      files.add(file)
-      filesByVersion.set(version, files)
-      countsByFile.set(file, (countsByFile.get(file) ?? 0) + 1)
+    const { uncertain, disputed } = compareBatch(batch)
+    for (const { rows, missing } of uncertain) {
+      for (const row of missing) row.excluded = true
+      flag(
+        'review',
+        'overlap-uncertain',
+        'Possible overlap in Taostats exports',
+        'These rows share an amount and extrinsic. Rows missing Additional data may repeat another entry and are excluded from totals and links.',
+        'Compare the referenced lines in the complete export. Check whether they identify separate payments.',
+        rows.map((r) => r.id),
+      )
     }
-    if (filesByVersion.size === 1) continue
-    // A report containing every distinct payment establishes they coexisted.
-    // Otherwise retain only payments on which the overlapping reports agree.
-    // Daily income has a single value per wallet, network, token and UTC day.
-    if (!daily && [...countsByFile.values()].includes(filesByVersion.size)) continue
-    const disputed = daily
-      ? batch
-      : batch.filter((_, i) => filesByVersion.get(versions[i])!.size !== countsByFile.size)
+    if (!disputed.length) continue
     for (const item of disputed) item.excluded = true
     flag(
       'check',
@@ -150,7 +141,7 @@ function pairSwaps(rows: TaoRow[], ties: Tie[], flag: Flag) {
       continue
     }
     const pair = [r.token, r.otherToken].sort()
-    push(groups, key(r.network, r.wallet, r.block, r.extrinsic, ...pair), r)
+    push(groups, key(r.network, r.wallet, blockKey(r.block), r.extrinsic, ...pair), r)
   }
   for (const rows of groups.values()) {
     const [a, b] = rows
@@ -308,9 +299,112 @@ interface MatchGroup {
   tracker: Leg[]
 }
 
+const isTrade = (r: Row) => r.origin === 'cointracker' && /^(trade|swap|token_swap)$/.test(r.action)
+const extrinsicKey = (r: TaoRow) => key(blockKey(r.block), r.extrinsic)
+const numberedAlpha = /^ALPHA([1-9]\d{0,5})$/
+const historySymbol = (symbol: string, options: MatchOptions) =>
+  options.mapNumberedAlpha ? symbol.replace(numberedAlpha, 'SN$1') : symbol
+
+function returnsSentAsset(row: Row, options: MatchOptions) {
+  return (
+    row.origin === 'cointracker' &&
+    (row.action === 'transfer' || (!!row.sentWallet && row.sentWallet === row.receivedWallet)) &&
+    historySymbol(row.sentToken, options) === historySymbol(row.receivedToken, options) &&
+    positive(row.sent) &&
+    positive(row.received)
+  )
+}
+
+// A Bittensor transaction hash is 32 bytes. Preserve other identifiers verbatim.
+function comparableHash(hash: string) {
+  const hex = /^(?:0x)?([0-9a-f]{64})$/i.exec(hash)
+  return hex ? hex[1].toLowerCase() : hash
+}
+
+function changedHistoryField(entries: TrackerRow[], side: 'sent' | 'received', options: MatchOptions) {
+  const first = entries[0]
+  if (entries.some((row) => row[side] !== first[side])) return `the ${side} quantity`
+  const token = `${side}Token` as const
+  const symbol = historySymbol(first[token], options)
+  if (entries.some((row) => historySymbol(row[token], options) !== symbol)) return `the ${side} asset`
+  // Every compatible timestamp must contain the most precise one.
+  const precise =
+    entries.find((row) => row.precision === 'ms') ??
+    entries.find((row) => row.precision === 'second') ??
+    entries.find((row) => row.precision === 'minute') ??
+    first
+  if (entries.some((row) => !compatibleTimes(precise, row))) return 'the UTC time'
+  const hashes = new Set<string>()
+  for (const row of entries) if (row.txHash) hashes.add(comparableHash(row.txHash))
+  return hashes.size > 1 ? 'the transaction hash' : ''
+}
+
+function revisedHistoryFields(tracker: TrackerRow[], flag: Flag, options: MatchOptions) {
+  const held = { sent: new Set<string>(), received: new Set<string>() }
+  if (tracker.every((row) => row.fileId === tracker[0].fileId)) return held
+  // A hash can identify an entire batch. The CoinTracker ID identifies an entry within it.
+  const byId = new Map<string, TrackerRow[]>()
+  for (const row of tracker) if (row.txId) push(byId, row.txId, row)
+  for (const versions of byId.values()) {
+    if (versions.every((row) => row.fileId === versions[0].fileId)) continue
+    for (const side of ['sent', 'received'] as const) {
+      const entries = versions.filter((row) => positive(row[side]))
+      if (entries.every((row) => row.fileId === entries[0].fileId)) continue
+      const changed = changedHistoryField(entries, side, options)
+      if (!changed) continue
+      for (const row of entries) held[side].add(row.id)
+      flag(
+        'review',
+        'ambiguous',
+        'CoinTracker exports disagree',
+        `These exports use the same CoinTracker transaction ID and disagree on ${changed}. The ${side} field on each referenced line needs review.`,
+        'Compare the original CoinTracker lines and confirm which version describes the transaction.',
+        entries.map((row) => row.id),
+      )
+    }
+  }
+  return held
+}
+
+/**
+ * A transaction history may contain only the outgoing or incoming side of a trade.
+ * If the source is also missing the same side, put both lines in one finding.
+ * Otherwise flag the history gap even if its visible amount found a candidate.
+ */
+function reviewTradeSides(tracker: TrackerRow[], ties: Tie[], findings: Finding[], flag: Flag) {
+  const byHistory = new Map<string, string>()
+  for (const tie of ties)
+    if (tie.type === 'sent' || tie.type === 'received') byHistory.set(tie.b, tie.a)
+  const missingSwaps = new Map<string, Finding>()
+  for (const f of findings)
+    if (f.code === 'swap-leg' && f.refs.length === 1) missingSwaps.set(f.refs[0], f)
+  for (const row of tracker) {
+    if (row.excluded || !isTrade(row) || (positive(row.sent) && positive(row.received))) continue
+    const linked = byHistory.get(row.id)
+    const missing = linked && missingSwaps.get(linked)
+    const side = positive(row.sent) ? 'received' : positive(row.received) ? 'sent' : 'sent and received'
+    if (missing) {
+      missing.refs.push(row.id)
+      missing.detail += ' The linked CoinTracker trade also lacks the ' + side + ' amount.'
+      missing.next += ' Verify both sides in the original trade history.'
+    } else {
+      flag(
+        'check',
+        'trade-leg',
+        'Incomplete CoinTracker trade',
+        'This trade lacks a positive ' +
+          side +
+          ' quantity. A fee or a single matching amount cannot establish a complete swap.',
+        'Check both sides of the trade in the original history. Confirm the wallet, assets and UTC time before changing anything.',
+        linked ? [row.id, linked] : [row.id],
+      )
+    }
+  }
+}
+
 function compareHistory(
   tao: TaoRow[],
-  tracker: TrackerRow[],
+  historyVersions: TrackerRow[],
   ties: Tie[],
   flag: Flag,
   options: MatchOptions,
@@ -328,6 +422,7 @@ function compareHistory(
     )
     return
   }
+  const tracker = historyVersions.filter((row) => !row.excluded)
   if (!tracker.length) {
     flag(
       'check',
@@ -348,7 +443,7 @@ function compareHistory(
       'tracker-wallet',
       'CoinTracker includes several wallets',
       'Multiple wallet labels appear in the history. Candidate links are paused to avoid mixing activity across wallets.',
-      'Export a single wallet. For transfers between wallets, review both sides separately.',
+      'Choose a CoinTracker wallet for this review or export a single wallet. Check both sides of cross-wallet transfers separately.',
       [],
     )
     return
@@ -369,9 +464,8 @@ function compareHistory(
         root.add(row.id)
         return
       }
-      const nonzero = /^ALPHA([1-9]\d{0,5})$/.exec(symbol)
-      if (nonzero && options.mapNumberedAlpha) symbol = 'SN' + nonzero[1]
-      else if (nonzero) {
+      symbol = historySymbol(symbol, options)
+      if (numberedAlpha.test(symbol)) {
         alpha.add(row.id)
         return
       }
@@ -401,6 +495,7 @@ function compareHistory(
       addLeg(r, 'received', r.token, r.credit)
     }
   }
+  const heldFields = revisedHistoryFields(historyVersions, flag, options)
   for (const r of tracker) {
     if (
       (receiptTypes.has(r.action) && positive(r.sent)) ||
@@ -428,8 +523,8 @@ function compareHistory(
       )
       continue
     }
-    addLeg(r, 'sent', r.sentToken, r.sent)
-    addLeg(r, 'received', r.receivedToken, r.received)
+    if (!heldFields.sent.has(r.id)) addLeg(r, 'sent', r.sentToken, r.sent)
+    if (!heldFields.received.has(r.id)) addLeg(r, 'received', r.receivedToken, r.received)
     addLeg(r, 'fee', r.feeToken, r.fee)
   }
   if (root.size)
@@ -502,6 +597,22 @@ function compareHistory(
       }
     for (const { tao: l, tracker: r } of subgroups.values()) {
       if (l.length === 1 && r.length === 1 && compatibleTimes(l[0].row, r[0].row)) {
+        const history = r[0].row
+        const trade = isTrade(history)
+        if (registration(l[0].row.action) && (trade || returnsSentAsset(history, options))) {
+          unmatched.push(l[0])
+          flag(
+            'review',
+            'tracker-direction',
+            trade ? 'Trade cannot verify a registration' : 'Transfer cannot verify a registration',
+            trade
+              ? 'The outgoing trade quantity coincides with a registration amount. These records have different purposes and were not paired.'
+              : 'CoinTracker shows both a send and a receipt of the same asset. The sent quantity alone cannot establish the registration debit.',
+            'Check the registration debit against the original transaction and verify any fee separately.',
+            [l[0].row.id, history.id],
+          )
+          continue
+        }
         ties.push({
           type: l[0].row.action === 'income' ? 'income' : l[0].side,
           a: l[0].row.id,
@@ -546,7 +657,7 @@ function compareHistory(
           !first.extrinsic ||
           !first.block ||
           event.extrinsic !== first.extrinsic ||
-          event.block !== first.block ||
+          blockKey(event.block) !== blockKey(first.block) ||
           !events.every((other) => compatibleTimes(event, other)),
       )
     ) {
@@ -561,6 +672,37 @@ function compareHistory(
       )
     }
   }
+  // One source extrinsic on this network must have one chain hash across all its history rows.
+  const hashes = new Map<string, string>()
+  for (const r of tracker) if (r.txHash) hashes.set(r.id, comparableHash(r.txHash))
+  if (hashes.size) {
+    const perExtrinsic = new Map<string, Tie[]>()
+    for (const tie of ties) {
+      if (tie.type === 'swap' || conflicts.has(tie.b)) continue
+      const event = index.get(tie.a)!
+      if (!event.block || !event.extrinsic) continue
+      push(perExtrinsic, extrinsicKey(event), tie)
+    }
+    for (const group of perExtrinsic.values()) {
+      if (group.length < 2) continue
+      const explicit = new Set(group.map((tie) => hashes.get(tie.b)).filter(Boolean))
+      if (explicit.size < 2) continue
+      const refs = new Set<string>()
+      for (const tie of group) {
+        conflicts.add(tie.b)
+        refs.add(tie.a)
+        refs.add(tie.b)
+      }
+      flag(
+        'review',
+        'split-transaction',
+        'History hashes disagree for one extrinsic',
+        'CoinTracker lists different transaction hashes for amounts proposed for the same Taostats block and extrinsic. These amounts need manual allocation.',
+        'Check the transaction hash for this extrinsic against each referenced CoinTracker line.',
+        [...refs],
+      )
+    }
+  }
   if (conflicts.size) {
     let write = 0
     for (const t of ties) if (t.type === 'swap' || !conflicts.has(t.b)) ties[write++] = t
@@ -570,22 +712,22 @@ function compareHistory(
   for (const tie of ties) {
     if (tie.type !== 'fee') continue
     const f = index.get(tie.a)
-    if (f?.block && f.extrinsic) push(fees, key(f.block, f.extrinsic), tie)
+    if (f?.block && f.extrinsic) push(fees, extrinsicKey(f), tie)
   }
   for (const leg of unmatched) {
     const { row: r, side } = leg
     if (r.origin === 'taostats' && registration(r.action) && side === 'sent') {
-      const matches = fees.get(key(r.block, r.extrinsic)) || []
+      const matches = fees.get(extrinsicKey(r)) || []
       const seenFee = matches.length === 1 && compatibleTimes(r, index.get(matches[0].a)!)
       const description = seenFee
-        ? 'There is a fee candidate for the same extrinsic, but no separate registration debit.'
-        : 'No matching registration debit was found in the comparison file.'
+        ? 'A network fee for this extrinsic has a candidate. This registration debit remains unmatched.'
+        : 'The registration debit could not be paired with a CoinTracker entry.'
       flag(
         'check',
         'registration',
-        'Registration debit not found',
+        'Registration debit unmatched',
         'Taostats records ' + quantity(leg.units) + ' ' + compactToken(leg.symbol) + '. ' + description,
-        'Check transaction filters and the original registration. A network fee and a registration cost are distinct.',
+        'Check export filters and UTC time precision. Verify the registration debit and network fee separately in both reports.',
         seenFee ? [r.id, matches[0].a, matches[0].b] : [r.id],
       )
     } else if (r.origin === 'taostats') {
@@ -621,7 +763,9 @@ function compareHistory(
 }
 
 export function reconcile(input: Parsed, options: MatchOptions = {}): Report {
-  const rows = input.rows.map((r) => ({ ...r }))
+  const selection =
+    options.trackerWallet === undefined ? undefined : selectWallet(input, options.trackerWallet)
+  const rows = selection?.rows ?? input.rows.map((r) => ({ ...r }))
   const findings: Finding[] = []
   const ties: Tie[] = []
   // Bound repeated notices without discarding evidence. The first examples stay individual.
@@ -649,11 +793,46 @@ export function reconcile(input: Parsed, options: MatchOptions = {}): Report {
     data.group.detail = String(data.count - 24) + ' additional occurrences of “' + title + '”.'
     for (const ref of refs) data.group.refs.push(ref)
   }
-  for (const f of input.findings) flag(f.severity, f.code, f.title, f.detail, f.next, [...f.refs])
+  for (const f of selection?.findings ?? input.findings)
+    flag(f.severity, f.code, f.title, f.detail, f.next, [...f.refs])
+  if (selection) {
+    for (const id of selection.partial)
+      flag(
+        'review',
+        'tracker-partial',
+        'Review a partial wallet record',
+        'Another wallet, an unlabeled amount or an uncertain fee payer prevents automatic matching. Only the selected wallet’s side is shown.',
+        'Check both sides of the original transaction and confirm who paid the fee.',
+        [id],
+      )
+    const unassigned = selection.scope.sources.reduce((sum, file) => sum + file.unassigned, 0)
+    if (unassigned)
+      flag(
+        'review',
+        'tracker-unassigned',
+        'CoinTracker rows could not be assigned',
+        `${unassigned} CoinTracker ${unassigned === 1 ? 'row was' : 'rows were'} left out because wallet labels were missing or columns were misaligned.`,
+        'Check the original history for missing wallet labels or shifted columns.',
+        [],
+      )
+  } else {
+    const unassigned = excludeUnassigned(rows)
+    if (unassigned.length)
+      flag(
+        'review',
+        'tracker-unassigned',
+        'Missing wallet labels on some amounts',
+        'This history includes wallet labels, but some amounts lack a sender, recipient or fee payer. The affected rows are excluded from matching.',
+        'Check Sent Wallet and Received Wallet in the original history. Verify who paid each fee.',
+        unassigned,
+      )
+  }
   checkRevisions(rows, flag)
+  // Retain file membership before identical copies are reserved for matching.
+  const historyVersions = rows.filter((r): r is TrackerRow => r.origin === 'cointracker' && !r.excluded)
   reserveOverlaps(rows, flag)
+  if (selection) limitDisclosure(selection)
   const tao = rows.filter((r): r is TaoRow => r.origin === 'taostats' && !r.excluded)
-  const tracker = rows.filter((r): r is TrackerRow => r.origin === 'cointracker' && !r.excluded)
   if (!rows.some((r) => r.origin === 'taostats'))
     throw new Error(
       'No usable Taostats rows. Include at least one Taostats tax report with a valid date, token and amount or balance.',
@@ -670,7 +849,8 @@ export function reconcile(input: Parsed, options: MatchOptions = {}): Report {
   pairSwaps(tao, ties, flag)
   const totals = summarize(tao, flag)
   if (tao.length && input.sources.some((s) => s.origin === 'cointracker'))
-    compareHistory(tao, tracker, ties, flag, options)
+    compareHistory(tao, historyVersions, ties, flag, options)
+  reviewTradeSides(historyVersions, ties, findings, flag)
   rows.sort(chronological)
   const order = { check: 0, review: 1, info: 2 }
   const importance = (f: Finding) => (f.code === 'registration' ? -1 : order[f.severity])
@@ -679,7 +859,8 @@ export function reconcile(input: Parsed, options: MatchOptions = {}): Report {
     f.id = 'R' + String(i + 1).padStart(3, '0')
   })
   return {
-    sources: input.sources,
+    ...(selection ? { scope: selection.scope } : {}),
+    sources: selection?.sources ?? input.sources,
     rows,
     findings,
     ties,

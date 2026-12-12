@@ -1,0 +1,5 @@
+Date,Type,Sent Wallet,Sent Quantity,Sent Currency,Received Wallet,Received Quantity,Received Currency,Fee Amount,Fee Currency
+2034-09-30T22:17:42Z,SEND,Kiln reserve,1.73625,TAO,,,,,
+2034-09-30T22:17:42Z,SEND,Kiln operations,1.73625,TAO,,,,0.000084,TAO
+2034-09-30T22:34:08Z,TRANSFER,Kiln reserve,0.2146,TAO,Kiln operations,0.2146,TAO,0.000052,TAO
+2034-09-30T23:02:11Z,RECEIVE,,,,,0.38,TAO,,
