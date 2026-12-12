@@ -87,14 +87,19 @@ form.addEventListener('submit', async (event) => {
 
 const copy = document.getElementById('copy')
 const prompts = Array.from(document.querySelectorAll('#template li'), (row) => row.textContent.trim())
+const draft =
+  [
+    'Use invented rows only. Leave out attachments, client and account details, addresses and keys.',
+    ...prompts,
+  ].join('\n\n') + '\n'
 const copied = document.getElementById('copied')
 const email = document.getElementById('email')
-email.href += '&body=' + encodeURIComponent(prompts.join('\n\n') + '\n')
+email.href += '&body=' + encodeURIComponent(draft)
 if (window.isSecureContext && navigator.clipboard?.writeText) {
   copy.hidden = false
   copy.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(prompts.join('\n\n') + '\n')
+      await navigator.clipboard.writeText(draft)
       copied.textContent = 'Copied. Paste into a new email and fill in the prompts.'
     } catch {
       copied.textContent = 'Select the prompts above and copy them manually.'
