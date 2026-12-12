@@ -1,0 +1,28 @@
+{
+  "collections": {
+    "format_requests": {
+      "fields": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "trim": true,
+          "maxLength": 650
+        },
+        "reply_page": {
+          "type": "url",
+          "allowedProtocols": [
+            "https"
+          ],
+          "required": true
+        }
+      },
+      "access": {
+        "insert": "public",
+        "read": "owner",
+        "update": "owner",
+        "delete": "owner"
+      },
+      "rateLimit": "6/hour/ip"
+    }
+  }
+}

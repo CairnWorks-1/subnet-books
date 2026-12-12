@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="author" content="Cairn Works">
+    <title>Check a TAO miner registration in CoinTracker | Subnet Books</title>
+    <meta name="description" content="Compare a Taostats miner registration debit and network fee with a filtered CoinTracker Transactions CSV, using a fictional SN19 example.">
+    <style>
+      * { box-sizing: border-box; }
+      html { background: #f8f9f6; color: #192720; }
+      body {
+        max-width: 760px;
+        margin: 0 auto;
+        width: calc(100% - 2rem);
+        font: 1rem/1.6 system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      nav { padding: 1rem 0; border-bottom: 1px solid #cbd4cd; }
+      main { padding: 2.25rem 0 3rem; }
+      h1, h2 { line-height: 1.16; text-wrap: balance; }
+      h1 { max-width: 22ch; margin: 0; font-size: clamp(2rem, 5vw, 3rem); }
+      h2 { margin: 0 0 .75rem; font-size: 1.4rem; }
+      p { margin: .65rem 0; }
+      section { margin-top: 1.6rem; }
+      a { color: #166348; text-underline-offset: .17em; }
+      a:focus-visible { outline: 3px solid #166348; outline-offset: 3px; }
+      ol { padding-left: 1.6rem; }
+      li { padding-left: .25rem; margin: .6rem 0; }
+      li::marker { font-weight: 700; }
+      code { font: .92em ui-monospace, monospace; }
+      table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        margin: 1rem 0;
+        font-variant-numeric: tabular-nums;
+      }
+      th, td { padding: .65rem .4rem; text-align: left; vertical-align: top; border-bottom: 1px solid #cbd4cd; }
+      thead { background: #edf1eb; }
+      .demo {
+        display: inline-block;
+        margin-top: .65rem;
+        padding: .65rem 1rem;
+        border-radius: .3rem;
+        background: #166348;
+        color: white;
+        font-weight: 650;
+      }
+      @page { margin: 15mm; }
+      @media print {
+        html { background: white; color: black; }
+        body { width: 100%; max-width: none; font-size: 10pt; }
+        nav, .demo { display: none; }
+        main { padding: 0; }
+        h1 { font-size: 22pt; }
+        h1, h2 { break-after: avoid; }
+        table, li { break-inside: avoid; }
+        section { margin-top: 1rem; }
+        a { color: inherit; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Back to the tool"><a href="./">Back to Subnet Books</a></nav>
+    <main>
+      <h1>Check a TAO miner registration in CoinTracker</h1>
+      <p>A miner can pay both a registration cost and a network fee in one transaction.
+        On 4 December 2026, CoinTracker acknowledged a report that a wallet’s history
+        showed only the fee. You can check which amounts appear in your own export.
+        <a href="https://feedback.cointracker.com/product-feedback/p/tao-registration-burn-missing-for-bittensor-subnet-registrations">CoinTracker’s issue report</a>.</p>
+
+      <section>
+        <h2>Compare the two exports</h2>
+        <ol>
+          <li>In Taostats, export the TAO report for the coldkey and period covering the registration.
+            Taostats uses UTC and gives each wallet and token its own file.
+            <a href="https://taostats.io/blog/how-to-export-tao-tax-report">Taostats export guide</a>.</li>
+          <li>In CoinTracker, open <strong>Transactions</strong>. Filter by the same wallet and dates,
+            include all transaction types, then choose <strong>CSV</strong>. Keep the original files
+            and note the filters you used.
+            <a href="https://support.cointracker.com/hc/en-us/articles/10817672153617-Export-your-transaction-history-from-CoinTracker">CoinTracker export guide</a>.</li>
+          <li>In the TAO file, find <code>burned_register</code> and read its <strong>Debit amount</strong>.
+            This pays to register a hotkey on an existing subnet. Creating a new subnet has its own
+            entry, <code>subnet_registration_cost</code>. Find the <code>fee</code> row with the same
+            coldkey, network, block and extrinsic ID. Write down each amount and line number.
+            <a href="https://taostats.io/fr/docs/understanding-taostats/taostats-pro/bittensor-tax-reporting">Taostats transaction types</a>
+            and <a href="https://taostats.io/docs/api-reference/tax/get-tax-report">report fields</a>.</li>
+          <li>In the CoinTracker CSV, compare the wallet and time after aligning both files to UTC.
+            Look for the registration in <strong>Sent Quantity</strong> and the network fee in
+            <strong>Fee Amount</strong>. Check the currency beside each amount. Look on the same row
+            and on separate rows. If multiple transactions fit, use the transaction hash to check
+            the chain record, or leave the match unresolved.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>A fictional registration on SN19</h2>
+        <p>In the demo, wallet <code>DEMO-OPERATOR-01</code> registered on SN19 on
+          <time datetime="2026-11-09T12:43:12Z">9 November 2026 at 12:43:12 UTC</time>.
+          Both Taostats rows reference extrinsic <code>9473826-0003</code> in block <code>9473826</code>
+          on <code>finney</code>. Count the CSV header as line 1.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Taostats<br><code>demo-taostats-TAO.csv</code></th>
+              <th scope="col">CoinTracker<br><code>demo-cointracker-transactions.csv</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Line 4 · <code>burned_register</code><br><strong>0.72 TAO</strong> debit for SN19</td>
+              <td>No matching sent quantity in this CSV.</td>
+            </tr>
+            <tr>
+              <td>Line 5 · <code>fee</code><br><strong>0.0001 TAO</strong> network fee</td>
+              <td>Line 3 · <code>FEE</code> · <code>DEMO-002</code><br><strong>0.0001 TAO</strong> in the fee fields. Sent quantity is blank.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Taostats shows 0.7201 TAO leaving the wallet. The fee matches, leaving
+          <strong>0.72 TAO unmatched in this export</strong>. Both Taostats rows give a fictional
+          historical price of $149.61 per TAO. The comparison uses the TAO quantities alone.</p>
+        <p>If an amount looks missing, widen the date range and recheck the wallet and filters.
+          If either file lacks coverage, mark the result unverified. Otherwise, keep the filenames
+          and line numbers with your finding so another operator can repeat it.</p>
+        <a class="demo" href="./?demo=1">Open the fictional example in Subnet Books</a>
+      </section>
+    </main>
+  </body>
+</html>

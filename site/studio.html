@@ -1,0 +1,81 @@
+<section class="narrow">
+  <div class="label">Cairn Works · Custom imports</div>
+  <h1>Make another CSV work with your review.</h1>
+  <p>
+    We adapt a single export format to the Subnet Books workflow. You get a local converter, documented
+    column mappings and repeatable checks against fictional records.
+  </p>
+  <div class="split">
+    <h3>First milestone from US$125</h3>
+    <p>
+      For one straightforward schema, we agree on a small input and expected output, test the mapping
+      and deliver an offline tool with instructions. More complex formats need a separate quote.
+    </p>
+    <h3>How it works</h3>
+    <ul>
+      <li>Describe the source and the format you need.</li>
+      <li>Agree on the scope, acceptance checks, timing and a payment method before work starts.</li>
+      <li>Use invented examples for testing. Your actual records stay with you.</li>
+    </ul>
+    <p class="meta">
+      This is software development only. We cannot advise on taxes or reconstruct transactions missing
+      from the original sources.
+    </p>
+  </div>
+</section>
+<section class="panel" aria-label="Format inquiry">
+  <h2>Describe your format</h2>
+  <p class="meta">
+    For a private reply,
+    <a href="mailto:{{EMAIL}}?subject=Subnet%20Books%20format%20inquiry">email Cairn Works</a>. Describe
+    the source, the output you want and a sample using invented values. Please leave out real records.
+    There’s no charge to inquire.
+  </p>
+  <form id="brief" hidden>
+    <h3 class="split">Prefer a public project discussion?</h3>
+    <p class="meta">
+      Invite us to reply on a public project page. The brief stays private, but our reply on that page
+      will be visible to others.
+    </p>
+    <label for="request">What needs to change?</label>
+    <textarea
+      spellcheck="false"
+      autocomplete="off"
+      required
+      rows="5"
+      minlength="12"
+      maxlength="650"
+      placeholder="For example, our CSV has separate debit and credit columns. We need one dated movement per line."
+      id="request"
+      aria-describedby="safe"
+    ></textarea>
+    <small id="safe"
+      >Use general descriptions only. Leave out transaction data, personal details, account names,
+      wallet addresses, passwords and keys.</small
+    >
+    <label for="reply">Public project page for replies</label>
+    <input
+      type="url"
+      required
+      id="reply"
+      placeholder="https://"
+      maxlength="360"
+      aria-describedby="invite"
+      autocomplete="off"
+    />
+    <small id="invite"
+      >Share a public project discussion where you invite us to reply. Keep private links and sign-in
+      details out.</small
+    >
+    <button id="send" type="submit">Send brief</button>
+    <small
+      >Only the text and link above go to the studio’s form on here.now. No files or data from your
+      review are attached.</small
+    >
+  </form>
+  <p role="status" class="message" id="result" tabindex="-1"></p>
+  <p class="meta split">
+    If your mail app doesn’t open, write to <span style="overflow-wrap: anywhere">{{EMAIL}}</span>.
+    Include the reference if you already sent a brief.
+  </p>
+</section>

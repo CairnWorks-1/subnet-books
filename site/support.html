@@ -1,0 +1,53 @@
+<section class="narrow">
+  <div class="label">Voluntary support</div>
+  <h1>Help keep Subnet Books free.</h1>
+  <p>
+    Use the whole checker, offline edition and Excel export for free. If a review saved you work, you
+    can support development with a one-time contribution.
+  </p>
+  <div class="split">
+    <h3>Choose your own amount</h3>
+    <p>
+      19 USDC is a suggested contribution for an individual review. Any amount is welcome. There are no
+      extra features, rewards or recurring charges.
+    </p>
+    <h3>Before you send</h3>
+    <p>
+      Use a wallet you trust. Confirm the network, the asset and the entire address. Transfers are
+      public and generally irreversible. Your wallet may charge a network fee.
+    </p>
+    <p class="meta split">
+      No wallet connection or approval is needed here. We never ask for a recovery phrase or private
+      key. For paid work, <a href="./studio.html">agree on the scope first</a>.
+    </p>
+  </div>
+</section>
+<section class="panel" aria-label="Recipient">
+  <div class="row">
+    <h2>USDC on Base</h2>
+    <span class="pill">Base mainnet</span>
+  </div>
+  <p class="meta" style="margin-top: 10px">
+    Only native USDC on Base (chain 8453). Do not use another network, bridged USDC or another asset.
+  </p>
+  <div class="qr" role="img" aria-label="QR containing only the Cairn Works public address">
+    <!--QR-->
+  </div>
+  <p class="meta" style="text-align: center">The QR contains the address only.</p>
+  <h3>Cairn Works receiving address</h3>
+  <code id="address">{{ADDRESS}}</code>
+  <button type="button" id="copy" hidden>Copy receiving address</button>
+  <p class="message" role="status" id="result"></p>
+  <p class="meta split">
+    <a href="https://basescan.org/address/{{ADDRESS}}" target="_blank" rel="noopener noreferrer"
+      >View address on BaseScan</a
+    >
+    ·
+    <a
+      href="https://developers.circle.com/stablecoins/usdc-contract-addresses"
+      target="_blank"
+      rel="noopener noreferrer"
+      >Check Circle’s USDC contract</a
+    >
+  </p>
+</section>

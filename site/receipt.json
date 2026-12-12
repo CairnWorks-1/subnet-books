@@ -1,0 +1,7 @@
+{
+  "network": "Base",
+  "chainId": 8453,
+  "asset": "USDC",
+  "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "recipient": "0xcD7597efE732C3Bb560BFEbE36B5fdeBf1D44b29"
+}

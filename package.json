@@ -1,0 +1,43 @@
+{
+  "name": "subnet-books",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Compare Bittensor records from Taostats and CoinTracker locally.",
+  "license": "MIT",
+  "private": true,
+  "author": "Cairn Works",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@phosphor-icons/react": "2.1.10",
+    "big.js": "7.0.1",
+    "fflate": "0.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/big.js": "7.0.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "esbuild": "0.28.2",
+    "prettier": "3.10.2",
+    "qrcode": "1.5.4",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build && node scripts/package.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "format": "prettier --write src tests scripts"
+  }
+}
