@@ -57,6 +57,8 @@ node subnet-books.mjs --workbook review.xlsx -- tao.csv sn19.csv history.csv
 
 A new workbook is redacted by default. The CLI refuses existing destinations. See the [CLI guide](cli/README.md) for exit codes, JSON output and local file controls.
 
+![Terminal session showing the 58-row fictional review and a Taostats-only workbook export](docs/cli.png)
+
 ## Develop and verify
 
 ```sh
