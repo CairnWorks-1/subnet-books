@@ -2,7 +2,7 @@
 
 **Find gaps between Taostats reports and CoinTracker history.** Compare Bittensor CSVs locally, follow each finding back to the original lines and export an Excel workbook for a second reviewer.
 
-[Open the checker](https://subnet-books.cairnworks.here.now/) · [Try fictional data](https://subnet-books.cairnworks.here.now/?demo=1) · [Download the offline edition](https://github.com/CairnWorks-1/subnet-books/releases/latest/download/subnet-books.zip) · [See the sample workbook](https://github.com/CairnWorks-1/subnet-books/releases/latest/download/subnet-books-example.xlsx)
+[Open the checker](https://subnet-books.cairnworks.here.now/) · [Watch the 32-second walkthrough](https://subnet-books.cairnworks.here.now/walkthrough.html) · [Try fictional data](https://subnet-books.cairnworks.here.now/?demo=1) · [Download the offline edition](https://github.com/CairnWorks-1/subnet-books/releases/latest/download/subnet-books.zip) · [See the sample workbook](https://github.com/CairnWorks-1/subnet-books/releases/latest/download/subnet-books-example.xlsx)
 
 ## Start with a fee that looks right
 

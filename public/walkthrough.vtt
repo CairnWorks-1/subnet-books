@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.200
+Does this export include both the registration and the fee?
+
+00:00:03.200 --> 00:00:06.400
+The first of 4 findings is an unmatched registration.
+
+00:00:06.400 --> 00:00:10.000
+Taostats line 4 shows a 0.72 TAO registration debit.
+
+00:00:10.000 --> 00:00:14.000
+CoinTracker line 3 shows only the 0.0001 TAO fee.
+
+00:00:14.000 --> 00:00:17.200
+Choose Compare update to check a new CoinTracker export.
+
+00:00:17.200 --> 00:00:20.800
+Both checks use the same five Taostats reports.
+
+00:00:20.800 --> 00:00:24.400
+Line 3 now includes the 0.72 TAO debit and the fee.
+
+00:00:24.400 --> 00:00:28.000
+1 new candidate link, 0 lost, 28 still linked.
+
+00:00:28.000 --> 00:00:32.000
+3 unrelated findings still need review.

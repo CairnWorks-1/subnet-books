@@ -257,6 +257,10 @@ function check(scratch) {
     adapter,
     'studio.html',
     'support.html',
+    'walkthrough.html',
+    'walkthrough.mp4',
+    'walkthrough.vtt',
+    'walkthrough.png',
     'sitemap.xml',
     'robots.txt',
     '.herenow/data.json',
@@ -293,6 +297,16 @@ function check(scratch) {
     'Studio page is missing its adapter download',
   )
   page('support.html', utf8(dist['support.html']))
+  const tour = utf8(dist['walkthrough.html'])
+  page('walkthrough.html', tour, { guide: true })
+  assert.ok(['mp4', 'png', 'vtt'].every((ext) => tour.includes('./walkthrough.' + ext)))
+  assert.ok(utf8(dist['walkthrough.vtt']).startsWith('WEBVTT'))
+  assert.equal(Buffer.from(dist['walkthrough.mp4']).toString('ascii', 4, 8), 'ftyp')
+  sameBytes(
+    dist['walkthrough.png'].subarray(0, 8),
+    dist['cover.png'].subarray(0, 8),
+    'walkthrough poster PNG',
+  )
   const guide = utf8(site['registration-check.html'])
   const localGuide = utf8(offline['registration-check.html'])
   assert.match(

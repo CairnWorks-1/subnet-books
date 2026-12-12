@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="See how one CoinTracker export can match the fee but leave a Bittensor registration debit unmatched. A 32-second demo with fictional CSVs."
+    />
+    <link rel="canonical" href="https://subnet-books.cairnworks.here.now/walkthrough.html" />
+    <meta property="og:title" content="A fee and a registration are two separate amounts" />
+    <meta
+      property="og:description"
+      content="Watch Subnet Books check a replacement history against five unchanged Taostats files."
+    />
+    <meta property="og:image" content="https://subnet-books.cairnworks.here.now/walkthrough.png" />
+    <title>Check a missing registration debit in 32 seconds · Subnet Books</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        background: #f8faf7;
+        color: #192b22;
+        font:
+          1rem/1.58 system-ui,
+          sans-serif;
+        --green: #126448;
+        --line: #dae5db;
+      }
+      body {
+        margin: 0;
+      }
+      .wrap {
+        width: min(1040px, calc(100% - 48px));
+        margin: auto;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+      }
+      nav,
+      .brand,
+      .actions,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+      nav,
+      footer {
+        justify-content: space-between;
+        padding: 1.15rem 0;
+        font-size: 0.9rem;
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 0.22em;
+      }
+      a:focus-visible,
+      summary:focus-visible,
+      video:focus-visible {
+        outline: 3px solid #599b74;
+        outline-offset: 4px;
+      }
+      .brand {
+        font-weight: 680;
+        letter-spacing: -0.045em;
+        font-size: 1.25rem;
+        gap: 0.5rem;
+        text-decoration: none;
+        color: #192b22;
+      }
+      .brand svg {
+        width: 31px;
+        height: 31px;
+        flex-shrink: 0;
+      }
+      main {
+        padding: clamp(26px, 4.1vw, 51px) 0 42px;
+      }
+      .kicker {
+        color: var(--green);
+        font:
+          550 0.75rem/1.5 ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      h1 {
+        font-size: clamp(2rem, 4.4vw, 3.05rem);
+        letter-spacing: -0.052em;
+        line-height: 1.06;
+        font-weight: 570;
+        margin: 0.65rem 0 0.8rem;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 1.1em;
+        max-width: 68ch;
+        color: #4d6057;
+      }
+      .intro {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      .intro p {
+        margin: 0;
+      }
+      .actions {
+        flex-wrap: wrap;
+        font-weight: 550;
+      }
+      .button {
+        background: var(--green);
+        color: white;
+        text-decoration: none;
+        border-radius: 9px;
+        padding: 0.67rem 1.17rem;
+        display: inline-block;
+        white-space: nowrap;
+        font-weight: 560;
+        flex-shrink: 0;
+      }
+      .button:hover {
+        background: #0d5039;
+      }
+      video {
+        width: 100%;
+        height: auto;
+        background: #102a21;
+        border: 1px solid var(--line);
+        display: block;
+        aspect-ratio: 16/9;
+        border-radius: 12px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption,
+      .secondary {
+        color: #52645b;
+        font-size: 0.88rem;
+      }
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 5px 1rem;
+        margin-top: 0.72rem;
+      }
+      details {
+        margin: 24px 0;
+        padding: 1rem 0;
+        border-block: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 580;
+        color: var(--green);
+      }
+      h2 {
+        font-size: 1.34rem;
+        letter-spacing: -0.035em;
+        line-height: 1.24;
+        margin: 0 0 0.45em;
+      }
+      ol {
+        padding-inline-start: 1.4em;
+        max-width: 74ch;
+      }
+      li + li {
+        margin-top: 0.75em;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3rem;
+        margin-top: 35px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        flex-wrap: wrap;
+        color: #52645b;
+        margin-top: 38px;
+      }
+      @media (max-width: 720px) {
+        .wrap {
+          width: calc(100% - 36px);
+        }
+        .intro {
+          display: block;
+        }
+        .button {
+          margin-top: 1rem;
+        }
+        .steps {
+          grid-template-columns: 1fr;
+          gap: 1.8rem;
+        }
+        .brand {
+          font-size: 1.09rem;
+        }
+        .brand svg {
+          width: 25px;
+        }
+        nav {
+          font-size: 0.82rem;
+          gap: 5px;
+        }
+        figcaption {
+          font-size: 0.82rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a class="brand" href="./"
+          ><svg aria-hidden="true" viewBox="0 0 36 36">
+            <path
+              fill="#1c7457"
+              d="M3 11.5 19.5 3 33 9.8 16.4 18.4ZM3 14.9 16.4 21.8 33 13.2V18L16.4 26.6 3 19.7ZM3 23.1 16.4 30 33 21.4V25.6L16.4 34.2 3 27.3Z"
+            /></svg
+          >Subnet Books</a
+        >
+        <a href="./registration-check.html">Printable guide</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <span class="kicker">32 seconds · Fictional records</span>
+          <h1>Where did the registration debit go?</h1>
+          <p>
+            One export includes a network fee but leaves a separate 0.72 TAO debit unmatched. Watch what
+            changes when the history is replaced.
+          </p>
+        </div>
+        <a class="button" href="./?demo=1">Try the example →</a>
+      </div>
+      <figure>
+        <video
+          controls
+          playsinline
+          preload="none"
+          poster="./walkthrough.png"
+          width="1280"
+          height="720"
+          aria-label="Comparing two fictional CoinTracker histories with the same Taostats records"
+          aria-describedby="video-note"
+        >
+          <source src="./walkthrough.mp4" type="video/mp4" />
+          <track kind="captions" label="English" srclang="en" src="./walkthrough.vtt" />
+          <a href="./walkthrough.mp4">Download the MP4</a>
+        </video>
+        <figcaption id="video-note">
+          <span>Silent screen recording with captions and enlarged details.</span
+          ><span
+            ><a download href="./walkthrough.mp4">MP4 · 1.61 MB</a> ·
+            <a download href="./walkthrough.vtt">Captions</a></span
+          >
+        </figcaption>
+      </figure>
+      <details>
+        <summary>Read the steps and the result</summary>
+        <ol>
+          <li>
+            Open the example. The first of four findings is a registration debit that lacks a matching
+            outgoing amount.
+          </li>
+          <li>
+            Compare lines 4 and 5 of the Taostats TAO file with line 3 of CoinTracker. Only the fee of
+            0.0001 TAO has a candidate.
+          </li>
+          <li>
+            Choose <strong>Compare update</strong>, then <strong>Compare example</strong>. The
+            replacement history now includes the 0.72 TAO debit and the fee. The same five Taostats
+            files anchor both reviews.
+          </li>
+          <li>
+            One amount gained a candidate, none lost one and 28 stayed linked. Three other findings
+            remain open. Check the wallet and dates before drawing conclusions about your own files.
+          </li>
+        </ol>
+      </details>
+      <div class="steps">
+        <section>
+          <h2>Check your own exports</h2>
+          <p>
+            Compare files on your device, inspect the source lines and export an Excel workbook. No
+            account or wallet connection required.
+          </p>
+          <a href="./subnet-books.zip" download>Download the offline checker</a>
+        </section>
+        <section>
+          <h2>Have a different CSV format?</h2>
+          <p>
+            Cairn Works builds reusable converters for recurring exports. One input layout and one
+            output start at US$125.
+          </p>
+          <a href="./studio.html">See a sample and request a quote</a>
+        </section>
+      </div>
+    </main>
+    <footer class="wrap">
+      <span>Subnet Books by Cairn Works</span
+      ><a href="https://github.com/CairnWorks-1/subnet-books">Source and releases</a>
+    </footer>
+  </body>
+</html>
